@@ -6,6 +6,7 @@ const STATE_PATH = join(process.cwd(), ".erc1155-bench-state.json");
 export function defaultState() {
   return {
     inventory: { "1": 3, "2": 3, "3": 1 },
+    initialInventory: { "1": 3, "2": 3, "3": 1 },
     tokenA: 1,
     tokenB: 2,
     opsLog: [],
@@ -18,6 +19,7 @@ export function loadState() {
     const raw = JSON.parse(readFileSync(STATE_PATH, "utf8"));
     return {
       inventory: raw.inventory ?? { ...defaultState().inventory },
+      initialInventory: raw.initialInventory ?? { ...defaultState().inventory },
       tokenA: raw.tokenA ?? 1,
       tokenB: raw.tokenB ?? 2,
       opsLog: Array.isArray(raw.opsLog) ? raw.opsLog : [],

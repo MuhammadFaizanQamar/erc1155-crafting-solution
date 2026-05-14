@@ -1,6 +1,6 @@
 /**
- * In-memory crafting bench (same intentional bugs as the old UI starter).
- * State persists in `.erc1155-bench-state.json` so each `node src/index.js …` run shares state.
+ * In-memory crafting bench.
+ * State persists in `.erc1155-bench-state.json`.
  */
 import { applyCraftInPlace, cloneBalances } from "./domain/erc1155Craft.js";
 import { submitCraftingSession } from "./lib/submission.js";
@@ -12,18 +12,8 @@ export const STARTER_INVENTORY = {
   "3": 1,
 };
 
-function read() {
-  return loadState();
-}
-
-function write(s) {
-  saveState(s);
-}
-
-/** BUG: "initial" snapshot should be t0 only; we recompute from current inventory each save (wrong). */
-function initialSnapshotBug(s) {
-  return cloneBalances(s.inventory);
-}
+function read() { return loadState(); }
+function write(s) { saveState(s); }
 
 export function getInventory() {
   return cloneBalances(read().inventory);
@@ -48,17 +38,19 @@ export function getPair() {
 export function craft() {
   const s = read();
   const next = cloneBalances(s.inventory);
-  applyCraftInPlace(next, s.tokenA, s.tokenB);
+  const succeeded = applyCraftInPlace(next, s.tokenA, s.tokenB);
+  if (!succeeded) return;
   s.inventory = next;
-  /* BUG: should only append when craft succeeded — currently logs every attempt. */
   s.opsLog = [...s.opsLog, { tokenA: s.tokenA, tokenB: s.tokenB }];
   write(s);
 }
 
 export function reset() {
   const starter = defaultState();
+  const inv = cloneBalances(starter.inventory);
   write({
-    inventory: cloneBalances(starter.inventory),
+    inventory: inv,
+    initialInventory: cloneBalances(inv),
     tokenA: starter.tokenA,
     tokenB: starter.tokenB,
     opsLog: [],
@@ -67,7 +59,7 @@ export function reset() {
 
 export function submit() {
   const s = read();
-  const initial = initialSnapshotBug(s);
+  const initial = cloneBalances(s.initialInventory ?? s.inventory);
   return submitCraftingSession({
     initialBalances: initial,
     craftOperations: s.opsLog,
